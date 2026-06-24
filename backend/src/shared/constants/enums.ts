@@ -1,0 +1,27 @@
+export enum Role {
+  ADMIN = 'ADMIN',
+  BORROWER = 'BORROWER',
+  SALES = 'SALES',
+  SANCTION = 'SANCTION',
+  DISBURSEMENT = 'DISBURSEMENT',
+  COLLECTION = 'COLLECTION',
+}
+
+export enum UserType {
+  BORROWER = 'BORROWER',
+  STAFF = 'STAFF',
+}
+
+export enum LoanStatus {
+  APPLIED = 'APPLIED',
+  SANCTIONED = 'SANCTIONED',
+  DISBURSED = 'DISBURSED',
+  CLOSED = 'CLOSED',
+  REJECTED = 'REJECTED',
+}
+
+export enum EmploymentMode {
+  SALARIED = 'SALARIED',
+  SELF_EMPLOYED = 'SELF_EMPLOYED',
+  UNEMPLOYED = 'UNEMPLOYED',
+}

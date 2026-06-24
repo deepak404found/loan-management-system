@@ -1,0 +1,11 @@
+export const LOAN_AMOUNT_MIN = 50_000;
+export const LOAN_AMOUNT_MAX = 500_000;
+export const LOAN_TENURE_MIN_DAYS = 30;
+export const LOAN_TENURE_MAX_DAYS = 365;
+export const INTEREST_RATE_ANNUAL = 12;
+export const MIN_SALARY = 25_000;
+export const MIN_AGE = 23;
+export const MAX_AGE = 50;
+export const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
