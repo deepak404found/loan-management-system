@@ -1,4 +1,4 @@
-import { Card, CardContent, Grid2 as Grid, Skeleton, Typography } from '@mui/material';
+import { Card } from '@/components/ui/Card';
 
 interface StatCardProps {
   title: string;
@@ -10,24 +10,16 @@ export function StatCard({ title, value, loading }: StatCardProps) {
   if (loading) {
     return (
       <Card>
-        <CardContent>
-          <Skeleton height={24} width="60%" />
-          <Skeleton height={40} width="40%" sx={{ mt: 1 }} />
-        </CardContent>
+        <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200" />
+        <div className="mt-2 h-8 w-1/3 animate-pulse rounded bg-slate-200" />
       </Card>
     );
   }
 
   return (
     <Card>
-      <CardContent>
-        <Typography color="text.secondary" variant="body2">
-          {title}
-        </Typography>
-        <Typography variant="h5" sx={{ mt: 1 }}>
-          {value}
-        </Typography>
-      </CardContent>
+      <p className="text-sm text-slate-500">{title}</p>
+      <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
     </Card>
   );
 }
@@ -39,12 +31,10 @@ interface StatGridProps {
 
 export function StatGrid({ items, loading }: StatGridProps) {
   return (
-    <Grid container spacing={2} sx={{ mb: 3 }}>
+    <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((item) => (
-        <Grid key={item.title} size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard {...item} loading={loading} />
-        </Grid>
+        <StatCard key={item.title} {...item} loading={loading} />
       ))}
-    </Grid>
+    </div>
   );
 }

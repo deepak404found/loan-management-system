@@ -1,19 +1,9 @@
-import {
-  Alert,
-  Box,
-  Button,
-  MenuItem,
-  Slider,
-  Step,
-  StepLabel,
-  Stepper,
-  TextField,
-  Typography,
-} from '@mui/material';
+'use client';
+
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from 'react-router-dom';
 import { borrowerProfileSchema, type BorrowerProfileForm } from '@/schemas';
 import {
   useApplyLoanMutation,
@@ -22,11 +12,15 @@ import {
   useUploadSalarySlipMutation,
 } from '@/services/api';
 import { calculateInterest, formatCurrency } from '@/utils/format';
+import { Alert } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input, Select } from '@/components/ui/Input';
+import { Stepper } from '@/components/ui/Stepper';
 
 const steps = ['Personal Details', 'Salary Slip', 'Loan Config', 'Calculation', 'Submit'];
 
 export function ApplyLoanPage() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [activeStep, setActiveStep] = useState(0);
   const [amount, setAmount] = useState(100000);
   const [tenureDays, setTenureDays] = useState(90);
@@ -91,96 +85,118 @@ export function ApplyLoanPage() {
     setError('');
     try {
       await applyLoan({ amount, tenureDays }).unwrap();
-      navigate('/borrower');
+      router.push('/borrower');
     } catch (e) {
       setError((e as { data?: { message?: string } }).data?.message ?? 'Application failed');
     }
   };
 
   return (
-    <Box>
-      <Typography variant="h4" gutterBottom>
-        Apply for Loan
-      </Typography>
-      <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
-        {steps.map((label) => (
-          <Step key={label}>
-            <StepLabel>{label}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
+    <div>
+      <h1 className="mb-4 text-2xl font-semibold text-slate-900">Apply for Loan</h1>
+      <Stepper steps={steps} activeStep={activeStep} />
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {error && <Alert className="mb-4">{error}</Alert>}
 
       {activeStep === 0 && (
-        <Box component="form" onSubmit={handleSubmit(onProfileSubmit)} sx={{ maxWidth: 500, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <TextField label="Full Name" {...register('fullName')} error={!!errors.fullName} helperText={errors.fullName?.message} />
-          <TextField label="PAN" {...register('pan')} error={!!errors.pan} helperText={errors.pan?.message} />
-          <TextField label="Date of Birth" type="date" slotProps={{ inputLabel: { shrink: true } }} {...register('dob')} error={!!errors.dob} helperText={errors.dob?.message} />
-          <TextField label="Monthly Salary" type="number" {...register('monthlySalary', { valueAsNumber: true })} error={!!errors.monthlySalary} helperText={errors.monthlySalary?.message} />
-          <TextField select label="Employment Mode" {...register('employmentMode')} error={!!errors.employmentMode} helperText={errors.employmentMode?.message}>
-            <MenuItem value="SALARIED">Salaried</MenuItem>
-            <MenuItem value="SELF_EMPLOYED">Self Employed</MenuItem>
-            <MenuItem value="UNEMPLOYED">Unemployed</MenuItem>
-          </TextField>
-          <Button type="submit" variant="contained" disabled={savingProfile}>
+        <form onSubmit={handleSubmit(onProfileSubmit)} className="flex max-w-lg flex-col gap-4">
+          <Input label="Full Name" {...register('fullName')} error={errors.fullName?.message} />
+          <Input label="PAN" {...register('pan')} error={errors.pan?.message} />
+          <Input label="Date of Birth" type="date" {...register('dob')} error={errors.dob?.message} />
+          <Input
+            label="Monthly Salary"
+            type="number"
+            {...register('monthlySalary', { valueAsNumber: true })}
+            error={errors.monthlySalary?.message}
+          />
+          <Select
+            label="Employment Mode"
+            options={[
+              { value: 'SALARIED', label: 'Salaried' },
+              { value: 'SELF_EMPLOYED', label: 'Self Employed' },
+              { value: 'UNEMPLOYED', label: 'Unemployed' },
+            ]}
+            {...register('employmentMode')}
+            error={errors.employmentMode?.message}
+          />
+          <Button type="submit" disabled={savingProfile}>
             {savingProfile ? 'Saving...' : 'Next'}
           </Button>
-        </Box>
+        </form>
       )}
 
       {activeStep === 1 && (
-        <Box sx={{ maxWidth: 500 }}>
-          <Typography gutterBottom>Upload salary slip (PDF, JPG, PNG - max 5MB)</Typography>
+        <div className="max-w-lg">
+          <p className="mb-2 text-sm text-slate-600">Upload salary slip (PDF, JPG, PNG - max 5MB)</p>
           <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
-            <Button onClick={() => setActiveStep(0)}>Back</Button>
-            <Button variant="contained" onClick={onUpload} disabled={uploading}>
+          <div className="mt-4 flex gap-2">
+            <Button variant="secondary" onClick={() => setActiveStep(0)}>Back</Button>
+            <Button onClick={onUpload} disabled={uploading}>
               {uploading ? 'Uploading...' : 'Next'}
             </Button>
-          </Box>
-        </Box>
+          </div>
+        </div>
       )}
 
       {activeStep === 2 && (
-        <Box sx={{ maxWidth: 500 }}>
-          <Typography gutterBottom>Loan Amount: {formatCurrency(amount)}</Typography>
-          <Slider min={50000} max={500000} step={5000} value={amount} onChange={(_, v) => setAmount(v as number)} valueLabelDisplay="auto" />
-          <Typography gutterBottom sx={{ mt: 2 }}>Tenure: {tenureDays} days</Typography>
-          <Slider min={30} max={365} step={1} value={tenureDays} onChange={(_, v) => setTenureDays(v as number)} valueLabelDisplay="auto" />
-          <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
-            <Button onClick={() => setActiveStep(1)}>Back</Button>
-            <Button variant="contained" onClick={() => setActiveStep(3)}>Next</Button>
-          </Box>
-        </Box>
+        <div className="max-w-lg space-y-4">
+          <div>
+            <p className="mb-2 text-sm text-slate-700">Loan Amount: {formatCurrency(amount)}</p>
+            <input
+              type="range"
+              min={50000}
+              max={500000}
+              step={5000}
+              value={amount}
+              onChange={(e) => setAmount(Number(e.target.value))}
+              className="w-full"
+            />
+          </div>
+          <div>
+            <p className="mb-2 text-sm text-slate-700">Tenure: {tenureDays} days</p>
+            <input
+              type="range"
+              min={30}
+              max={365}
+              step={1}
+              value={tenureDays}
+              onChange={(e) => setTenureDays(Number(e.target.value))}
+              className="w-full"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setActiveStep(1)}>Back</Button>
+            <Button onClick={() => setActiveStep(3)}>Next</Button>
+          </div>
+        </div>
       )}
 
       {activeStep === 3 && (
-        <Box sx={{ maxWidth: 500 }}>
-          <Typography>Loan Amount: {formatCurrency(amount)}</Typography>
-          <Typography>Interest Amount: {formatCurrency(interestAmount)}</Typography>
-          <Typography>Total Repayment: {formatCurrency(totalRepayment)}</Typography>
-          <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
-            <Button onClick={() => setActiveStep(2)}>Back</Button>
-            <Button variant="contained" onClick={() => setActiveStep(4)}>Next</Button>
-          </Box>
-        </Box>
+        <div className="max-w-lg space-y-2">
+          <p>Loan Amount: {formatCurrency(amount)}</p>
+          <p>Interest Amount: {formatCurrency(interestAmount)}</p>
+          <p>Total Repayment: {formatCurrency(totalRepayment)}</p>
+          <div className="mt-4 flex gap-2">
+            <Button variant="secondary" onClick={() => setActiveStep(2)}>Back</Button>
+            <Button onClick={() => setActiveStep(4)}>Next</Button>
+          </div>
+        </div>
       )}
 
       {activeStep === 4 && (
-        <Box sx={{ maxWidth: 500 }}>
-          <Typography gutterBottom>Review and submit your application.</Typography>
-          <Typography>Amount: {formatCurrency(amount)}</Typography>
-          <Typography>Tenure: {tenureDays} days</Typography>
-          <Typography>Total Repayment: {formatCurrency(totalRepayment)}</Typography>
-          <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
-            <Button onClick={() => setActiveStep(3)}>Back</Button>
-            <Button variant="contained" onClick={onApply} disabled={applying}>
+        <div className="max-w-lg space-y-2">
+          <p className="mb-2 text-slate-600">Review and submit your application.</p>
+          <p>Amount: {formatCurrency(amount)}</p>
+          <p>Tenure: {tenureDays} days</p>
+          <p>Total Repayment: {formatCurrency(totalRepayment)}</p>
+          <div className="mt-4 flex gap-2">
+            <Button variant="secondary" onClick={() => setActiveStep(3)}>Back</Button>
+            <Button onClick={onApply} disabled={applying}>
               {applying ? 'Submitting...' : 'Submit Application'}
             </Button>
-          </Box>
-        </Box>
+          </div>
+        </div>
       )}
-    </Box>
+    </div>
   );
 }

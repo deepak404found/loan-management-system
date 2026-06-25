@@ -1,20 +1,15 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+'use client';
+
 import { useState } from 'react';
-import { useAuth } from '@/hooks/usePermission';
-import { usePermission } from '@/hooks/usePermission';
+import { useAuth, usePermission } from '@/hooks/usePermission';
 import { Permission, Role } from '@/shared/rbac';
 import { StatGrid } from '@/components/StatCard';
+import { Table, type Column } from '@/components/ui/Table';
+import { Button } from '@/components/ui/Button';
+import { Alert } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Modal, ModalActions } from '@/components/ui/Modal';
+import { apiBaseUrl } from '@/lib/api';
 import {
   useApproveLoanMutation,
   useCreatePaymentMutation,
@@ -83,16 +78,16 @@ export function OperationsPage() {
   if (role === Role.SALES) {
     const sales = dashboard as { cards?: { totalLeads?: number; appliedLeads?: number }; borrowers?: Array<Record<string, unknown>> };
     const borrowers = sales.borrowers ?? [];
-    const columns: GridColDef[] = [
-      { field: 'name', headerName: 'Borrower Name', flex: 1 },
-      { field: 'email', headerName: 'Email', flex: 1 },
-      { field: 'registrationDate', headerName: 'Registration Date', flex: 1, valueFormatter: (v) => formatDate(v as string) },
-      { field: 'hasApplied', headerName: 'Has Applied', flex: 1, valueFormatter: (v) => (v ? 'Yes' : 'No') },
+    const columns: Column<Record<string, unknown>>[] = [
+      { key: 'name', header: 'Borrower Name' },
+      { key: 'email', header: 'Email' },
+      { key: 'registrationDate', header: 'Registration Date', render: (r) => formatDate(r.registrationDate as string) },
+      { key: 'hasApplied', header: 'Has Applied', render: (r) => (r.hasApplied ? 'Yes' : 'No') },
     ];
 
     return (
-      <Box>
-        <Typography variant="h4" gutterBottom>Sales Dashboard</Typography>
+      <div>
+        <h1 className="mb-6 text-2xl font-semibold text-slate-900">Sales Dashboard</h1>
         <StatGrid
           loading={isLoading}
           items={[
@@ -100,10 +95,8 @@ export function OperationsPage() {
             { title: 'Applied Leads', value: sales.cards?.appliedLeads ?? 0 },
           ]}
         />
-        <Box sx={{ height: 400 }}>
-          <DataGrid rows={borrowers} columns={columns} getRowId={(r) => r.id as string} loading={isLoading} />
-        </Box>
-      </Box>
+        <Table columns={columns} rows={borrowers} rowKey={(r) => r.id as string} loading={isLoading} />
+      </div>
     );
   }
 
@@ -113,38 +106,48 @@ export function OperationsPage() {
       applications?: Array<Record<string, unknown>>;
     };
     const applications = sanction.applications ?? [];
-    const columns: GridColDef[] = [
-      { field: 'borrowerName', headerName: 'Borrower', flex: 1 },
-      { field: 'salary', headerName: 'Salary', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-      { field: 'loanAmount', headerName: 'Loan Amount', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-      { field: 'tenure', headerName: 'Tenure', flex: 1 },
-      { field: 'appliedDate', headerName: 'Applied Date', flex: 1, valueFormatter: (v) => formatDate(v as string) },
+    const columns: Column<Record<string, unknown>>[] = [
+      { key: 'borrowerName', header: 'Borrower' },
+      { key: 'salary', header: 'Salary', render: (r) => formatCurrency(r.salary as number) },
+      { key: 'loanAmount', header: 'Loan Amount', render: (r) => formatCurrency(r.loanAmount as number) },
+      { key: 'tenure', header: 'Tenure' },
+      { key: 'appliedDate', header: 'Applied Date', render: (r) => formatDate(r.appliedDate as string) },
       {
-        field: 'actions',
-        headerName: 'Actions',
-        flex: 2,
-        sortable: false,
-        renderCell: (params) => (
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            {params.row.salarySlipUrl && (
-              <Button size="small" onClick={() => setSalarySlipUrl(`${import.meta.env.VITE_API_BASE_URL}${params.row.salarySlipUrl}`)}>
+        key: 'actions',
+        header: 'Actions',
+        render: (r) => (
+          <div className="flex flex-wrap gap-1">
+            {!!r.salarySlipUrl && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setSalarySlipUrl(`${apiBaseUrl}${r.salarySlipUrl}`)}
+              >
                 View Slip
               </Button>
             )}
             {canApprove && (
               <>
-                <Button size="small" color="success" onClick={() => handleApprove(params.row.loanId as string)}>Approve</Button>
-                <Button size="small" color="error" onClick={() => setRejectDialog({ open: true, loanId: params.row.loanId as string })}>Reject</Button>
+                <Button size="sm" variant="success" onClick={() => handleApprove(r.loanId as string)}>
+                  Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setRejectDialog({ open: true, loanId: r.loanId as string })}
+                >
+                  Reject
+                </Button>
               </>
             )}
-          </Box>
+          </div>
         ),
       },
     ];
 
     return (
-      <Box>
-        <Typography variant="h4" gutterBottom>Sanction Dashboard</Typography>
+      <div>
+        <h1 className="mb-6 text-2xl font-semibold text-slate-900">Sanction Dashboard</h1>
         <StatGrid
           loading={isLoading}
           items={[
@@ -153,30 +156,25 @@ export function OperationsPage() {
             { title: 'Rejected', value: sanction.cards?.rejected ?? 0 },
           ]}
         />
-        <Box sx={{ height: 400 }}>
-          <DataGrid rows={applications} columns={columns} getRowId={(r) => r.loanId as string} loading={isLoading} />
-        </Box>
-        <Dialog open={rejectDialog.open} onClose={() => setRejectDialog({ open: false, loanId: '' })}>
-          <DialogTitle>Reject Loan</DialogTitle>
-          <DialogContent>
-            <TextField fullWidth label="Rejection Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} sx={{ mt: 1 }} />
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setRejectDialog({ open: false, loanId: '' })}>Cancel</Button>
-            <Button onClick={handleReject} color="error" disabled={!rejectReason}>Reject</Button>
-          </DialogActions>
-        </Dialog>
-        <Dialog open={!!salarySlipUrl} onClose={() => setSalarySlipUrl(null)} maxWidth="md" fullWidth>
-          <DialogTitle>Salary Slip</DialogTitle>
-          <DialogContent>
-            {salarySlipUrl?.endsWith('.pdf') ? (
-              <iframe src={salarySlipUrl} title="Salary Slip" style={{ width: '100%', height: 500 }} />
-            ) : salarySlipUrl ? (
-              <img src={salarySlipUrl} alt="Salary Slip" style={{ maxWidth: '100%' }} />
-            ) : null}
-          </DialogContent>
-        </Dialog>
-      </Box>
+        <Table columns={columns} rows={applications} rowKey={(r) => r.loanId as string} loading={isLoading} />
+
+        <Modal open={rejectDialog.open} onClose={() => setRejectDialog({ open: false, loanId: '' })} title="Reject Loan">
+          <Input label="Rejection Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+          <ModalActions>
+            <Button variant="secondary" onClick={() => setRejectDialog({ open: false, loanId: '' })}>Cancel</Button>
+            <Button variant="danger" onClick={handleReject} disabled={!rejectReason}>Reject</Button>
+          </ModalActions>
+        </Modal>
+
+        <Modal open={!!salarySlipUrl} onClose={() => setSalarySlipUrl(null)} title="Salary Slip" className="max-w-3xl">
+          {salarySlipUrl?.endsWith('.pdf') ? (
+            <iframe src={salarySlipUrl} title="Salary Slip" className="h-[500px] w-full" />
+          ) : salarySlipUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={salarySlipUrl} alt="Salary Slip" className="max-w-full" />
+          ) : null}
+        </Modal>
+      </div>
     );
   }
 
@@ -186,25 +184,28 @@ export function OperationsPage() {
       loans?: Array<Record<string, unknown>>;
     };
     const loans = disbursement.loans ?? [];
-    const columns: GridColDef[] = [
-      { field: 'borrowerName', headerName: 'Borrower', flex: 1 },
-      { field: 'loanAmount', headerName: 'Loan Amount', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-      { field: 'totalRepayment', headerName: 'Total Repayment', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-      { field: 'sanctionDate', headerName: 'Sanction Date', flex: 1, valueFormatter: (v) => (v ? formatDate(v as string) : '—') },
+    const columns: Column<Record<string, unknown>>[] = [
+      { key: 'borrowerName', header: 'Borrower' },
+      { key: 'loanAmount', header: 'Loan Amount', render: (r) => formatCurrency(r.loanAmount as number) },
+      { key: 'totalRepayment', header: 'Total Repayment', render: (r) => formatCurrency(r.totalRepayment as number) },
       {
-        field: 'actions',
-        headerName: 'Actions',
-        flex: 1,
-        renderCell: (params) =>
+        key: 'sanctionDate',
+        header: 'Sanction Date',
+        render: (r) => (r.sanctionDate ? formatDate(r.sanctionDate as string) : '—'),
+      },
+      {
+        key: 'actions',
+        header: 'Actions',
+        render: (r) =>
           canDisburse ? (
-            <Button size="small" onClick={() => handleDisburse(params.row.loanId as string)}>Mark Disbursed</Button>
+            <Button size="sm" onClick={() => handleDisburse(r.loanId as string)}>Mark Disbursed</Button>
           ) : null,
       },
     ];
 
     return (
-      <Box>
-        <Typography variant="h4" gutterBottom>Disbursement Dashboard</Typography>
+      <div>
+        <h1 className="mb-6 text-2xl font-semibold text-slate-900">Disbursement Dashboard</h1>
         <StatGrid
           loading={isLoading}
           items={[
@@ -212,10 +213,8 @@ export function OperationsPage() {
             { title: 'Disbursed Today', value: disbursement.cards?.disbursedToday ?? 0 },
           ]}
         />
-        <Box sx={{ height: 400 }}>
-          <DataGrid rows={loans} columns={columns} getRowId={(r) => r.loanId as string} loading={isLoading} />
-        </Box>
-      </Box>
+        <Table columns={columns} rows={loans} rowKey={(r) => r.loanId as string} loading={isLoading} />
+      </div>
     );
   }
 
@@ -225,30 +224,33 @@ export function OperationsPage() {
       loans?: Array<Record<string, unknown>>;
     };
     const loans = collection.loans ?? [];
-    const columns: GridColDef[] = [
-      { field: 'borrowerName', headerName: 'Borrower', flex: 1 },
-      { field: 'loanAmount', headerName: 'Loan Amount', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-      { field: 'totalRepayment', headerName: 'Total Repayment', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-      { field: 'paidAmount', headerName: 'Paid', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-      { field: 'outstandingAmount', headerName: 'Outstanding', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
+    const columns: Column<Record<string, unknown>>[] = [
+      { key: 'borrowerName', header: 'Borrower' },
+      { key: 'loanAmount', header: 'Loan Amount', render: (r) => formatCurrency(r.loanAmount as number) },
+      { key: 'totalRepayment', header: 'Total Repayment', render: (r) => formatCurrency(r.totalRepayment as number) },
+      { key: 'paidAmount', header: 'Paid', render: (r) => formatCurrency(r.paidAmount as number) },
+      { key: 'outstandingAmount', header: 'Outstanding', render: (r) => formatCurrency(r.outstandingAmount as number) },
       {
-        field: 'actions',
-        headerName: 'Actions',
-        flex: 2,
-        renderCell: (params) => (
-          <Box sx={{ display: 'flex', gap: 1 }}>
+        key: 'actions',
+        header: 'Actions',
+        render: (r) => (
+          <div className="flex flex-wrap gap-1">
             {canCollect && (
-              <Button size="small" onClick={() => setPaymentDialog({ open: true, loanId: params.row.loanId as string })}>Add Payment</Button>
+              <Button size="sm" onClick={() => setPaymentDialog({ open: true, loanId: r.loanId as string })}>
+                Add Payment
+              </Button>
             )}
-            <Button size="small" onClick={() => setViewPaymentsLoanId(params.row.loanId as string)}>View Payments</Button>
-          </Box>
+            <Button size="sm" variant="secondary" onClick={() => setViewPaymentsLoanId(r.loanId as string)}>
+              View Payments
+            </Button>
+          </div>
         ),
       },
     ];
 
     return (
-      <Box>
-        <Typography variant="h4" gutterBottom>Collection Dashboard</Typography>
+      <div>
+        <h1 className="mb-6 text-2xl font-semibold text-slate-900">Collection Dashboard</h1>
         <StatGrid
           loading={isLoading}
           items={[
@@ -256,38 +258,50 @@ export function OperationsPage() {
             { title: 'Outstanding Amount', value: formatCurrency(collection.cards?.outstandingAmount ?? 0) },
           ]}
         />
-        <Box sx={{ height: 400 }}>
-          <DataGrid rows={loans} columns={columns} getRowId={(r) => r.loanId as string} loading={isLoading} />
-        </Box>
-        <Dialog open={paymentDialog.open} onClose={() => setPaymentDialog({ open: false, loanId: '' })}>
-          <DialogTitle>Add Payment</DialogTitle>
-          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-            <TextField label="UTR Number" value={paymentForm.utrNumber} onChange={(e) => setPaymentForm({ ...paymentForm, utrNumber: e.target.value })} />
-            <TextField label="Amount" type="number" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} />
-            <TextField label="Payment Date" type="date" slotProps={{ inputLabel: { shrink: true } }} value={paymentForm.paymentDate} onChange={(e) => setPaymentForm({ ...paymentForm, paymentDate: e.target.value })} />
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setPaymentDialog({ open: false, loanId: '' })}>Cancel</Button>
-            <Button onClick={handlePayment} variant="contained">Save</Button>
-          </DialogActions>
-        </Dialog>
-        <Dialog open={!!viewPaymentsLoanId} onClose={() => setViewPaymentsLoanId(null)}>
-          <DialogTitle>Payment History</DialogTitle>
-          <DialogContent>
-            {(paymentsData?.data ?? []).length === 0 ? (
-              <Alert severity="info">No payments recorded</Alert>
-            ) : (
-              (paymentsData?.data ?? []).map((p) => (
-                <Typography key={p._id}>
+        <Table columns={columns} rows={loans} rowKey={(r) => r.loanId as string} loading={isLoading} />
+
+        <Modal open={paymentDialog.open} onClose={() => setPaymentDialog({ open: false, loanId: '' })} title="Add Payment">
+          <div className="flex flex-col gap-3">
+            <Input
+              label="UTR Number"
+              value={paymentForm.utrNumber}
+              onChange={(e) => setPaymentForm({ ...paymentForm, utrNumber: e.target.value })}
+            />
+            <Input
+              label="Amount"
+              type="number"
+              value={paymentForm.amount}
+              onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+            />
+            <Input
+              label="Payment Date"
+              type="date"
+              value={paymentForm.paymentDate}
+              onChange={(e) => setPaymentForm({ ...paymentForm, paymentDate: e.target.value })}
+            />
+          </div>
+          <ModalActions>
+            <Button variant="secondary" onClick={() => setPaymentDialog({ open: false, loanId: '' })}>Cancel</Button>
+            <Button onClick={handlePayment}>Save</Button>
+          </ModalActions>
+        </Modal>
+
+        <Modal open={!!viewPaymentsLoanId} onClose={() => setViewPaymentsLoanId(null)} title="Payment History">
+          {(paymentsData?.data ?? []).length === 0 ? (
+            <Alert variant="info">No payments recorded</Alert>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {(paymentsData?.data ?? []).map((p) => (
+                <li key={p._id}>
                   {p.utrNumber} - {formatCurrency(p.amount)} - {formatDate(p.paymentDate)}
-                </Typography>
-              ))
-            )}
-          </DialogContent>
-        </Dialog>
-      </Box>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
+      </div>
     );
   }
 
-  return <Typography>Unknown role</Typography>;
+  return <p>Unknown role</p>;
 }

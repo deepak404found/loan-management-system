@@ -1,14 +1,10 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Step,
-  StepLabel,
-  Stepper,
-  Typography,
-} from '@mui/material';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
+import { Alert } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Stepper } from '@/components/ui/Stepper';
+import { Table, type Column } from '@/components/ui/Table';
 import { StatGrid } from '@/components/StatCard';
 import { useGetLoansQuery, useGetProfileQuery } from '@/services/api';
 import { formatCurrency, formatDate } from '@/utils/format';
@@ -16,24 +12,31 @@ import type { Loan } from '@/types';
 
 const journeySteps = ['Personal Details', 'Salary Slip', 'Applied', 'Sanctioned', 'Disbursed', 'Closed'];
 
-function getJourneyStep(profile: { isEligible?: boolean; salarySlipUrl?: string } | undefined, loans: Loan[]): number {
+function getJourneyStep(
+  profile: { isEligible?: boolean; salarySlipUrl?: string } | undefined,
+  loans: Loan[],
+): number {
   if (!profile) return 0;
   if (!profile.salarySlipUrl) return profile.isEligible ? 1 : 0;
   const latest = loans[0];
   if (!latest) return 1;
   switch (latest.status) {
-    case 'APPLIED': return 2;
-    case 'SANCTIONED': return 3;
-    case 'DISBURSED': return 4;
-    case 'CLOSED': return 5;
-    default: return 2;
+    case 'APPLIED':
+      return 2;
+    case 'SANCTIONED':
+      return 3;
+    case 'DISBURSED':
+      return 4;
+    case 'CLOSED':
+      return 5;
+    default:
+      return 2;
   }
 }
 
 export function BorrowerDashboardPage() {
-  const { data: profileData, isLoading: profileLoading, isError: profileError } = useGetProfileQuery(undefined, {
-    refetchOnMountOrArgChange: true,
-  });
+  const { data: profileData, isLoading: profileLoading, isError: profileError } =
+    useGetProfileQuery(undefined, { refetchOnMountOrArgChange: true });
   const { data: loansData, isLoading: loansLoading } = useGetLoansQuery();
 
   const loans = loansData?.data ?? [];
@@ -44,46 +47,36 @@ export function BorrowerDashboardPage() {
   const activeLoans = loans.filter((l) => ['APPLIED', 'SANCTIONED', 'DISBURSED'].includes(l.status)).length;
   const closedLoans = loans.filter((l) => l.status === 'CLOSED').length;
 
-  const columns: GridColDef[] = [
-    { field: '_id', headerName: 'Loan ID', flex: 1, valueGetter: (v) => String(v).slice(-8) },
-    { field: 'amount', headerName: 'Amount', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-    { field: 'tenureDays', headerName: 'Tenure', flex: 1, valueFormatter: (v) => `${v} days` },
-    { field: 'interestAmount', headerName: 'Interest', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-    { field: 'totalRepayment', headerName: 'Total Repayment', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-    { field: 'status', headerName: 'Status', flex: 1 },
-    { field: 'createdAt', headerName: 'Applied Date', flex: 1, valueFormatter: (v) => formatDate(v as string) },
+  const columns: Column<Loan>[] = [
+    { key: '_id', header: 'Loan ID', render: (r) => r._id.slice(-8) },
+    { key: 'amount', header: 'Amount', render: (r) => formatCurrency(r.amount) },
+    { key: 'tenureDays', header: 'Tenure', render: (r) => `${r.tenureDays} days` },
+    { key: 'interestAmount', header: 'Interest', render: (r) => formatCurrency(r.interestAmount) },
+    { key: 'totalRepayment', header: 'Total Repayment', render: (r) => formatCurrency(r.totalRepayment) },
+    { key: 'status', header: 'Status' },
+    { key: 'createdAt', header: 'Applied Date', render: (r) => formatDate(r.createdAt) },
     {
-      field: 'actions',
-      headerName: 'Actions',
-      flex: 1,
-      sortable: false,
-      renderCell: (params) => (
-        <Button component={Link} to={`/borrower/loans/${params.row._id}`} size="small">
+      key: 'actions',
+      header: 'Actions',
+      render: (r) => (
+        <Link href={`/borrower/loans/${r._id}`} className="text-sm font-medium text-blue-600 hover:underline">
           View Details
-        </Button>
+        </Link>
       ),
     },
   ];
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4">Borrower Dashboard</Typography>
-        <Button component={Link} to="/borrower/apply" variant="contained">
-          Apply Loan
-        </Button>
-      </Box>
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold text-slate-900">Borrower Dashboard</h1>
+        <Link href="/borrower/apply">
+          <Button>Apply Loan</Button>
+        </Link>
+      </div>
 
-      <Typography variant="h6" gutterBottom>
-        Journey Tracker
-      </Typography>
-      <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 4 }}>
-        {journeySteps.map((label) => (
-          <Step key={label}>
-            <StepLabel>{label}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
+      <h2 className="mb-3 text-lg font-medium text-slate-800">Journey Tracker</h2>
+      <Stepper steps={journeySteps} activeStep={activeStep} />
 
       <StatGrid
         loading={loansLoading}
@@ -94,30 +87,19 @@ export function BorrowerDashboardPage() {
         ]}
       />
 
-      {profileLoading ? null : !profile ? (
-        <Alert severity="info" sx={{ mb: 2 }}>
+      {!profileLoading && !profile && (
+        <Alert variant="info" className="mb-4">
           Complete your profile to apply for a loan.
         </Alert>
-      ) : !profile.isEligible ? (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+      )}
+      {!profileLoading && profile && !profile.isEligible && (
+        <Alert variant="warning" className="mb-4">
           {profile.breReason ?? 'You are not eligible to apply for a loan.'}
         </Alert>
-      ) : null}
+      )}
 
-      <Typography variant="h6" gutterBottom>
-        My Loans
-      </Typography>
-      <Box sx={{ height: 400, width: '100%' }}>
-        <DataGrid
-          rows={loans}
-          columns={columns}
-          loading={loansLoading}
-          getRowId={(row) => row._id}
-          pageSizeOptions={[5, 10]}
-          initialState={{ pagination: { paginationModel: { pageSize: 5 } } }}
-          disableRowSelectionOnClick
-        />
-      </Box>
-    </Box>
+      <h2 className="mb-3 text-lg font-medium text-slate-800">My Loans</h2>
+      <Table columns={columns} rows={loans} rowKey={(r) => r._id} loading={loansLoading} />
+    </div>
   );
 }

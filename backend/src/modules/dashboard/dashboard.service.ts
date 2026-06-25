@@ -49,7 +49,12 @@ export class DashboardService {
 
     const funnel = {
       registered: totalBorrowers,
-      applied: statusCounts[LoanStatus.APPLIED] ?? 0,
+      applied:
+        (statusCounts[LoanStatus.APPLIED] ?? 0) +
+        (statusCounts[LoanStatus.SANCTIONED] ?? 0) +
+        (statusCounts[LoanStatus.DISBURSED] ?? 0) +
+        (statusCounts[LoanStatus.CLOSED] ?? 0) +
+        (statusCounts[LoanStatus.REJECTED] ?? 0),
       sanctioned:
         (statusCounts[LoanStatus.SANCTIONED] ?? 0) +
         (statusCounts[LoanStatus.DISBURSED] ?? 0) +
@@ -97,13 +102,28 @@ export class DashboardService {
         return this.getDisbursementDashboard();
       case Role.COLLECTION:
         return this.getCollectionDashboard();
-      case Role.ADMIN:
-        return {
-          sales: await this.getSalesDashboard(),
-          sanction: await this.getSanctionDashboard(),
-          disbursement: await this.getDisbursementDashboard(),
-          collection: await this.getCollectionDashboard(),
+      case Role.ADMIN: {
+        const statusCounts = await loanRepository.countByStatus();
+        const sales = await this.getSalesDashboard();
+        const sanction = await this.getSanctionDashboard();
+        const disbursement = await this.getDisbursementDashboard();
+        const collection = await this.getCollectionDashboard(true);
+
+        const pipelineCounts = {
+          sales: sales.cards.totalLeads,
+          sanction:
+            (statusCounts[LoanStatus.APPLIED] ?? 0) +
+            (statusCounts[LoanStatus.SANCTIONED] ?? 0) +
+            (statusCounts[LoanStatus.DISBURSED] ?? 0) +
+            (statusCounts[LoanStatus.CLOSED] ?? 0),
+          disbursement:
+            (statusCounts[LoanStatus.DISBURSED] ?? 0) + (statusCounts[LoanStatus.CLOSED] ?? 0),
+          collection:
+            (statusCounts[LoanStatus.DISBURSED] ?? 0) + (statusCounts[LoanStatus.CLOSED] ?? 0),
         };
+
+        return { sales, sanction, disbursement, collection, pipelineCounts };
+      }
       default:
         return {};
     }
@@ -195,15 +215,20 @@ export class DashboardService {
     };
   }
 
-  private async getCollectionDashboard() {
-    const activeLoans = await loanRepository.findByStatus(LoanStatus.DISBURSED);
+  private async getCollectionDashboard(includeClosed = false) {
+    const statuses = includeClosed
+      ? [LoanStatus.DISBURSED, LoanStatus.CLOSED]
+      : [LoanStatus.DISBURSED];
+    const activeLoans = await loanRepository.findByStatus(statuses);
 
     let totalOutstanding = 0;
     const loans = await Promise.all(
       activeLoans.map(async (loan) => {
         const paidAmount = await paymentRepository.getTotalPaidForLoan(String(loan._id));
-        const outstandingAmount = loan.totalRepayment - paidAmount;
-        totalOutstanding += outstandingAmount;
+        const outstandingAmount = Math.max(0, loan.totalRepayment - paidAmount);
+        if (loan.status === LoanStatus.DISBURSED) {
+          totalOutstanding += outstandingAmount;
+        }
         const borrower = loan.borrowerId as unknown as { name?: string };
         return {
           loanId: String(loan._id),
@@ -212,14 +237,18 @@ export class DashboardService {
           totalRepayment: loan.totalRepayment,
           paidAmount,
           outstandingAmount,
+          status: loan.status,
         };
       }),
     );
 
+    const activeCount = activeLoans.filter((l) => l.status === LoanStatus.DISBURSED).length;
+
     return {
       cards: {
-        activeLoans: activeLoans.length,
+        activeLoans: activeCount,
         outstandingAmount: totalOutstanding,
+        totalInPipeline: activeLoans.length,
       },
       loans,
     };

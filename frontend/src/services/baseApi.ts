@@ -2,7 +2,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { RootState } from '@/store/store';
 import { logout } from '@/store/authSlice';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000';
+const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:5000';
 
 export const baseApi = createApi({
   reducerPath: 'api',

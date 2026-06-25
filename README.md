@@ -5,7 +5,7 @@ A full-stack personal loan management platform with Borrower, Operations, and Ad
 ## Tech Stack
 
 **Backend:** Node.js, Express, TypeScript, MongoDB, Mongoose, JWT, Zod, Multer  
-**Frontend:** React, TypeScript, Vite, Material UI, Redux Toolkit, RTK Query, React Hook Form, Zod, Recharts
+**Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, Redux Toolkit, RTK Query, React Hook Form, Zod, Recharts
 
 ## Prerequisites
 
@@ -36,12 +36,12 @@ API runs at `http://localhost:5000`
 
 ```bash
 cd frontend
-cp .env.example .env   # if .env does not exist
+cp .env.example .env.local   # if .env.local does not exist
 npm install
 npm run dev
 ```
 
-App runs at `http://localhost:5173`
+App runs at `http://localhost:3000`
 
 ## Seed Users
 
@@ -64,10 +64,11 @@ APPLIED → REJECTED
 ## Project Structure
 
 ```
-backend/          Express API (Route → Controller → Service → Repository)
-frontend/         React SPA (feature-based architecture)
+backend/              Express API (Route → Controller → Service → Repository)
+frontend/             Next.js App Router (feature-based architecture)
+frontend-vite-old/    Legacy React/Vite app (reference during migration)
 docker-compose.yml
-docs/PRD/         Product requirements
+docs/PRD/             Product requirements
 ```
 
 ## Scripts

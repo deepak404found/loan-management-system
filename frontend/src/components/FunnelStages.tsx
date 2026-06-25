@@ -1,5 +1,6 @@
-import { Box, Typography } from '@mui/material';
-import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
+'use client';
+
+import { cn } from '@/lib/cn';
 
 export interface FunnelStage {
   id: string;
@@ -18,9 +19,7 @@ interface FunnelStagesProps {
 
 function getClipPath(isFirst: boolean, isLast: boolean): string {
   const arrow = 14;
-  if (isFirst && isLast) {
-    return 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
-  }
+  if (isFirst && isLast) return 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
   if (isFirst) {
     return `polygon(0 0, calc(100% - ${arrow}px) 0, 100% 50%, calc(100% - ${arrow}px) 100%, 0 100%)`;
   }
@@ -32,111 +31,48 @@ function getClipPath(isFirst: boolean, isLast: boolean): string {
 
 export function FunnelStages({ stages, activeIndex, onChange }: FunnelStagesProps) {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        width: '100%',
-        minHeight: 72,
-        mb: 3,
-        overflowX: 'auto',
-        '&::-webkit-scrollbar': { height: 4 },
-      }}
-    >
+    <div className="mb-6 flex w-full min-h-[72px] overflow-x-auto">
       {stages.map((stage, index) => {
         const isActive = index === activeIndex;
         const isFirst = index === 0;
         const isLast = index === stages.length - 1;
 
         return (
-          <Box
+          <button
             key={stage.id}
-            component="button"
             type="button"
             onClick={() => onChange(index)}
             aria-pressed={isActive}
             aria-label={`${stage.label}, ${stage.count} items`}
-            sx={{
-              flex: 1,
-              minWidth: { xs: 140, sm: 160 },
-              border: 'none',
-              cursor: 'pointer',
-              textAlign: 'left',
-              pl: isFirst ? 2 : 2.5,
-              pr: isLast ? 2 : 2.5,
-              py: 1.5,
-              ml: isFirst ? 0 : '-6px',
-              bgcolor: isActive ? stage.activeBgColor : stage.bgColor,
+            className={cn(
+              'flex-1 min-w-[140px] border-none cursor-pointer text-left py-3 pl-4 pr-4 transition',
+              !isFirst && '-ml-1.5',
+              isActive && 'shadow-[inset_0_-3px_0_0_currentColor] opacity-100',
+              !isActive && 'opacity-90 hover:opacity-100',
+            )}
+            style={{
+              backgroundColor: isActive ? stage.activeBgColor : stage.bgColor,
               color: stage.textColor,
               clipPath: getClipPath(isFirst, isLast),
-              transition: 'background-color 0.2s ease, box-shadow 0.2s ease',
-              boxShadow: isActive ? 'inset 0 -3px 0 0 currentColor' : 'none',
-              opacity: isActive ? 1 : 0.92,
-              '&:hover': {
-                bgcolor: stage.activeBgColor,
-                opacity: 1,
-              },
-              '&:focus-visible': {
-                outline: '2px solid',
-                outlineColor: stage.textColor,
-                outlineOffset: 2,
-              },
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
-              <LocalOfferOutlinedIcon sx={{ fontSize: 14, opacity: 0.8 }} />
-              <Typography
-                variant="caption"
-                sx={{
-                  fontWeight: 700,
-                  letterSpacing: 0.5,
-                  textTransform: 'uppercase',
-                  fontSize: '0.65rem',
-                  lineHeight: 1.2,
-                }}
-              >
-                {stage.label}
-              </Typography>
-            </Box>
-            <Typography
-              variant="h5"
-              sx={{ fontWeight: 700, lineHeight: 1, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}
-            >
-              {stage.count}
-            </Typography>
-          </Box>
+            <div className="mb-1 flex items-center gap-1">
+              <svg className="h-3.5 w-3.5 opacity-80" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v1H5V4zM3 7h14v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+              </svg>
+              <span className="text-[0.65rem] font-bold uppercase tracking-wide">{stage.label}</span>
+            </div>
+            <p className="text-xl font-bold sm:text-2xl">{stage.count}</p>
+          </button>
         );
       })}
-    </Box>
+    </div>
   );
 }
 
 export const OPERATIONS_FUNNEL_STAGES: Omit<FunnelStage, 'count'>[] = [
-  {
-    id: 'sales',
-    label: 'Sales',
-    bgColor: '#e3f2fd',
-    activeBgColor: '#bbdefb',
-    textColor: '#1565c0',
-  },
-  {
-    id: 'sanction',
-    label: 'Sanction',
-    bgColor: '#eceff1',
-    activeBgColor: '#cfd8dc',
-    textColor: '#37474f',
-  },
-  {
-    id: 'disbursement',
-    label: 'Disbursement',
-    bgColor: '#fff3e0',
-    activeBgColor: '#ffe0b2',
-    textColor: '#e65100',
-  },
-  {
-    id: 'collection',
-    label: 'Collection',
-    bgColor: '#e8f5e9',
-    activeBgColor: '#c8e6c9',
-    textColor: '#2e7d32',
-  },
+  { id: 'sales', label: 'Sales', bgColor: '#e3f2fd', activeBgColor: '#bbdefb', textColor: '#1565c0' },
+  { id: 'sanction', label: 'Sanction', bgColor: '#eceff1', activeBgColor: '#cfd8dc', textColor: '#37474f' },
+  { id: 'disbursement', label: 'Disbursement', bgColor: '#fff3e0', activeBgColor: '#ffe0b2', textColor: '#e65100' },
+  { id: 'collection', label: 'Collection', bgColor: '#e8f5e9', activeBgColor: '#c8e6c9', textColor: '#2e7d32' },
 ];

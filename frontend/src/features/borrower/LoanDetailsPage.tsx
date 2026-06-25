@@ -1,78 +1,64 @@
-import { Box, Card, CardContent, Chip, Typography } from '@mui/material';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import { useParams } from 'react-router-dom';
+'use client';
+
+import { Badge, Card } from '@/components/ui/Card';
+import { Table, type Column } from '@/components/ui/Table';
 import { useGetLoanQuery, useGetPaymentsQuery, useGetProfileQuery } from '@/services/api';
 import { formatCurrency, formatDate } from '@/utils/format';
+import type { Payment } from '@/types';
 
-export function LoanDetailsPage() {
-  const { id = '' } = useParams();
-  const { data: loanData, isLoading: loanLoading } = useGetLoanQuery(id, { skip: !id });
-  const { data: paymentsData, isLoading: paymentsLoading } = useGetPaymentsQuery(id, { skip: !id });
+export function LoanDetailsPage({ loanId }: { loanId: string }) {
+  const { data: loanData, isLoading: loanLoading } = useGetLoanQuery(loanId, { skip: !loanId });
+  const { data: paymentsData, isLoading: paymentsLoading } = useGetPaymentsQuery(loanId, { skip: !loanId });
   const { data: profileData } = useGetProfileQuery();
 
   const loan = loanData?.data;
   const payments = paymentsData?.data ?? [];
   const profile = profileData?.data;
 
-  const paymentColumns: GridColDef[] = [
-    { field: 'utrNumber', headerName: 'UTR', flex: 1 },
-    { field: 'amount', headerName: 'Amount', flex: 1, valueFormatter: (v) => formatCurrency(v as number) },
-    { field: 'paymentDate', headerName: 'Date', flex: 1, valueFormatter: (v) => formatDate(v as string) },
+  const paymentColumns: Column<Payment>[] = [
+    { key: 'utrNumber', header: 'UTR' },
+    { key: 'amount', header: 'Amount', render: (r) => formatCurrency(r.amount) },
+    { key: 'paymentDate', header: 'Date', render: (r) => formatDate(r.paymentDate) },
   ];
 
-  if (loanLoading) return <Typography>Loading...</Typography>;
-  if (!loan) return <Typography>Loan not found</Typography>;
+  if (loanLoading) return <p className="text-slate-500">Loading...</p>;
+  if (!loan) return <p className="text-slate-500">Loan not found</p>;
 
   return (
-    <Box>
-      <Typography variant="h4" gutterBottom>
-        Loan Details
-      </Typography>
+    <div>
+      <h1 className="mb-6 text-2xl font-semibold text-slate-900">Loan Details</h1>
 
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>
-            Borrower Information
-          </Typography>
-          <Typography>Name: {profile?.fullName ?? '—'}</Typography>
-          <Typography>PAN: {profile?.pan ?? '—'}</Typography>
-          <Typography>Salary: {profile ? formatCurrency(profile.monthlySalary) : '—'}</Typography>
-        </CardContent>
+      <Card className="mb-4">
+        <h2 className="mb-2 text-lg font-semibold text-slate-800">Borrower Information</h2>
+        <div className="space-y-1 text-sm text-slate-700">
+          <p>Name: {profile?.fullName ?? '—'}</p>
+          <p>PAN: {profile?.pan ?? '—'}</p>
+          <p>Salary: {profile ? formatCurrency(profile.monthlySalary) : '—'}</p>
+        </div>
       </Card>
 
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>
-            Loan Information
-          </Typography>
-          <Typography>Amount: {formatCurrency(loan.amount)}</Typography>
-          <Typography>Interest: {formatCurrency(loan.interestAmount)}</Typography>
-          <Typography>Total Repayment: {formatCurrency(loan.totalRepayment)}</Typography>
-          <Typography>Tenure: {loan.tenureDays} days</Typography>
-          <Box sx={{ mt: 1 }}>
-            <Chip label={loan.status} color="primary" />
-          </Box>
-          {loan.rejectionReason && (
-            <Typography color="error" sx={{ mt: 1 }}>
-              Rejection Reason: {loan.rejectionReason}
-            </Typography>
-          )}
-        </CardContent>
+      <Card className="mb-4">
+        <h2 className="mb-2 text-lg font-semibold text-slate-800">Loan Information</h2>
+        <p>Amount: {formatCurrency(loan.amount)}</p>
+        <p>Interest: {formatCurrency(loan.interestAmount)}</p>
+        <p>Total Repayment: {formatCurrency(loan.totalRepayment)}</p>
+        <p>Tenure: {loan.tenureDays} days</p>
+        <div className="mt-2">
+          <Badge color="blue">{loan.status}</Badge>
+        </div>
+        {loan.rejectionReason && (
+          <p className="mt-2 text-sm text-red-600">Rejection Reason: {loan.rejectionReason}</p>
+        )}
       </Card>
 
-      <Typography variant="h6" gutterBottom>
-        Payment History
-      </Typography>
-      <Box sx={{ height: 300, width: '100%' }}>
-        <DataGrid
-          rows={payments}
-          columns={paymentColumns}
-          loading={paymentsLoading}
-          getRowId={(row) => row._id}
-          pageSizeOptions={[5]}
-          initialState={{ pagination: { paginationModel: { pageSize: 5 } } }}
-        />
-      </Box>
-    </Box>
+      <h2 className="mb-3 text-lg font-semibold text-slate-800">Payment History</h2>
+      <Table
+        columns={paymentColumns}
+        rows={payments}
+        rowKey={(r) => r._id}
+        loading={paymentsLoading}
+        emptyMessage="No payments recorded"
+      />
+    </div>
   );
 }

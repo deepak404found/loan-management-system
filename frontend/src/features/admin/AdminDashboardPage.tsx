@@ -1,4 +1,5 @@
-import { Box, Card, CardContent, List, ListItem, ListItemText, Typography } from '@mui/material';
+'use client';
+
 import {
   Bar,
   BarChart,
@@ -15,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { StatGrid } from '@/components/StatCard';
+import { Card } from '@/components/ui/Card';
 import { useGetAdminDashboardQuery } from '@/services/api';
 import { formatCurrency, formatDate } from '@/utils/format';
 
@@ -33,10 +35,10 @@ export function AdminDashboardPage() {
   const pipelineData = statusDistribution.map((s) => ({ name: s.status, count: s.count }));
 
   return (
-    <Box>
-      <Typography variant="h4" gutterBottom>Admin Dashboard</Typography>
+    <div>
+      <h1 className="mb-6 text-2xl font-semibold text-slate-900">Admin Dashboard</h1>
 
-      <Typography variant="h6" gutterBottom>Analytics</Typography>
+      <h2 className="mb-3 text-lg font-semibold text-slate-800">Analytics</h2>
       <StatGrid
         loading={isLoading}
         items={[
@@ -50,7 +52,7 @@ export function AdminDashboardPage() {
         ]}
       />
 
-      <Typography variant="h6" gutterBottom>Financial</Typography>
+      <h2 className="mb-3 text-lg font-semibold text-slate-800">Financial</h2>
       <StatGrid
         loading={isLoading}
         items={[
@@ -61,86 +63,76 @@ export function AdminDashboardPage() {
         ]}
       />
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3, mb: 3 }}>
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>Loan Status Distribution</Typography>
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie data={statusDistribution} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={80} label>
-                  {statusDistribution.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
+          <h3 className="mb-3 font-semibold text-slate-800">Loan Status Distribution</h3>
+          <ResponsiveContainer width="100%" height={250}>
+            <PieChart>
+              <Pie data={statusDistribution} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={80} label>
+                {statusDistribution.map((_, i) => (
+                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
         </Card>
         <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>Loan Pipeline</Typography>
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={pipelineData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="count" fill="#1976d2" />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </Box>
-
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>Collection Trends</Typography>
-          <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={[{ month: 'Current', amount: financial.totalCollectedAmount ?? 0 }]}>
+          <h3 className="mb-3 font-semibold text-slate-800">Loan Pipeline</h3>
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={pipelineData}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
+              <XAxis dataKey="name" />
               <YAxis />
               <Tooltip />
-              <Line type="monotone" dataKey="amount" stroke="#2e7d32" />
-            </LineChart>
+              <Bar dataKey="count" fill="#1976d2" />
+            </BarChart>
           </ResponsiveContainer>
-        </CardContent>
+        </Card>
+      </div>
+
+      <Card className="mb-6">
+        <h3 className="mb-3 font-semibold text-slate-800">Collection Trends</h3>
+        <ResponsiveContainer width="100%" height={200}>
+          <LineChart data={[{ month: 'Current', amount: financial.totalCollectedAmount ?? 0 }]}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="month" />
+            <YAxis />
+            <Tooltip />
+            <Line type="monotone" dataKey="amount" stroke="#2e7d32" />
+          </LineChart>
+        </ResponsiveContainer>
       </Card>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>Recent Applications</Typography>
-            <List dense>
-              {recentApplications.slice(0, 5).map((app) => (
-                <ListItem key={app._id as string}>
-                  <ListItemText
-                    primary={`${formatCurrency(app.amount as number)} - ${app.status as string}`}
-                    secondary={formatDate(app.createdAt as string)}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </CardContent>
+          <h3 className="mb-3 font-semibold text-slate-800">Recent Applications</h3>
+          <ul className="space-y-2 text-sm">
+            {recentApplications.slice(0, 5).map((app) => (
+              <li key={app._id as string} className="border-b border-slate-100 pb-2 last:border-0">
+                <p className="font-medium">
+                  {formatCurrency(app.amount as number)} - {app.status as string}
+                </p>
+                <p className="text-slate-500">{formatDate(app.createdAt as string)}</p>
+              </li>
+            ))}
+          </ul>
         </Card>
         <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>Recent Payments</Typography>
-            <List dense>
-              {recentPayments.slice(0, 5).map((p) => (
-                <ListItem key={p._id as string}>
-                  <ListItemText
-                    primary={`${p.utrNumber as string} - ${formatCurrency(p.amount as number)}`}
-                    secondary={formatDate(p.paymentDate as string)}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </CardContent>
+          <h3 className="mb-3 font-semibold text-slate-800">Recent Payments</h3>
+          <ul className="space-y-2 text-sm">
+            {recentPayments.slice(0, 5).map((p) => (
+              <li key={p._id as string} className="border-b border-slate-100 pb-2 last:border-0">
+                <p className="font-medium">
+                  {p.utrNumber as string} - {formatCurrency(p.amount as number)}
+                </p>
+                <p className="text-slate-500">{formatDate(p.paymentDate as string)}</p>
+              </li>
+            ))}
+          </ul>
         </Card>
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

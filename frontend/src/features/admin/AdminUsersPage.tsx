@@ -1,17 +1,5 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+'use client';
+
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +17,12 @@ import {
 import { Role } from '@/shared/rbac';
 import { formatDate } from '@/utils/format';
 import type { StaffUser } from '@/types';
+import { Alert, Badge } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input, Select } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
+import { Modal, ModalActions } from '@/components/ui/Modal';
+import { Table, type Column } from '@/components/ui/Table';
 
 const ROLE_LABELS: Record<string, string> = {
   [Role.ADMIN]: 'Admin',
@@ -93,41 +87,22 @@ export function AdminUsersPage() {
     }
   };
 
-  const columns: GridColDef<StaffUser>[] = [
-    { field: 'name', headerName: 'Name', flex: 1 },
-    { field: 'email', headerName: 'Email', flex: 1 },
+  const columns: Column<StaffUser>[] = [
+    { key: 'name', header: 'Name' },
+    { key: 'email', header: 'Email' },
+    { key: 'role', header: 'Role', render: (r) => ROLE_LABELS[r.role] ?? r.role },
     {
-      field: 'role',
-      headerName: 'Role',
-      flex: 1,
-      valueFormatter: (value) => ROLE_LABELS[value as string] ?? value,
+      key: 'isActive',
+      header: 'Status',
+      render: (r) => <Badge color={r.isActive ? 'green' : 'slate'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
     },
+    { key: 'createdAt', header: 'Created', render: (r) => formatDate(r.createdAt) },
     {
-      field: 'isActive',
-      headerName: 'Status',
-      flex: 1,
-      renderCell: (params) => (
-        <Chip
-          label={params.row.isActive ? 'Active' : 'Inactive'}
-          color={params.row.isActive ? 'success' : 'default'}
-          size="small"
-        />
-      ),
-    },
-    {
-      field: 'createdAt',
-      headerName: 'Created',
-      flex: 1,
-      valueFormatter: (value) => formatDate(value as string),
-    },
-    {
-      field: 'actions',
-      headerName: 'Actions',
-      flex: 1,
-      sortable: false,
-      renderCell: (params) =>
-        params.row.role !== Role.ADMIN ? (
-          <Button size="small" onClick={() => openEdit(params.row)}>
+      key: 'actions',
+      header: 'Actions',
+      render: (r) =>
+        r.role !== Role.ADMIN ? (
+          <Button size="sm" variant="secondary" onClick={() => openEdit(r)}>
             Edit
           </Button>
         ) : null,
@@ -135,120 +110,71 @@ export function AdminUsersPage() {
   ];
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4">User Management</Typography>
-        <Button variant="contained" onClick={() => { setCreateOpen(true); setFormError(''); }}>
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold text-slate-900">User Management</h1>
+        <Button
+          onClick={() => {
+            setCreateOpen(true);
+            setFormError('');
+          }}
+        >
           Add Executive
         </Button>
-      </Box>
+      </div>
 
-      {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          Failed to load users
-        </Alert>
-      )}
+      {error && <Alert className="mb-4">Failed to load users</Alert>}
 
-      <Box sx={{ height: 500 }}>
-        <DataGrid
-          rows={users}
-          columns={columns}
-          getRowId={(row) => row.id}
-          loading={isLoading}
-          pageSizeOptions={[10, 25]}
-          initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
-        />
-      </Box>
+      <Table columns={columns} rows={users} rowKey={(r) => r.id} loading={isLoading} />
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Add Executive</DialogTitle>
-        <Box component="form" onSubmit={createForm.handleSubmit(onCreate)}>
-          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {formError && <Alert severity="error">{formError}</Alert>}
-            <TextField
-              label="Name"
-              {...createForm.register('name')}
-              error={!!createForm.formState.errors.name}
-              helperText={createForm.formState.errors.name?.message}
-            />
-            <TextField
-              label="Email"
-              {...createForm.register('email')}
-              error={!!createForm.formState.errors.email}
-              helperText={createForm.formState.errors.email?.message}
-            />
-            <TextField
-              label="Password"
-              type="password"
-              {...createForm.register('password')}
-              error={!!createForm.formState.errors.password}
-              helperText={createForm.formState.errors.password?.message}
-            />
-            <TextField
-              select
-              label="Role"
-              {...createForm.register('role')}
-              error={!!createForm.formState.errors.role}
-              helperText={createForm.formState.errors.role?.message}
-            >
-              {EXECUTIVE_ROLES.map((role) => (
-                <MenuItem key={role} value={role}>
-                  {ROLE_LABELS[role]}
-                </MenuItem>
-              ))}
-            </TextField>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={creating}>
-              {creating ? 'Creating...' : 'Create'}
-            </Button>
-          </DialogActions>
-        </Box>
-      </Dialog>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add Executive">
+        <form onSubmit={createForm.handleSubmit(onCreate)} className="flex flex-col gap-3">
+          {formError && <Alert>{formError}</Alert>}
+          <Input label="Name" {...createForm.register('name')} error={createForm.formState.errors.name?.message} />
+          <Input label="Email" {...createForm.register('email')} error={createForm.formState.errors.email?.message} />
+          <PasswordInput
+            label="Password"
+            {...createForm.register('password')}
+            error={createForm.formState.errors.password?.message}
+          />
+          <Select
+            label="Role"
+            options={EXECUTIVE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+            {...createForm.register('role')}
+            error={createForm.formState.errors.role?.message}
+          />
+          <ModalActions>
+            <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" disabled={creating}>{creating ? 'Creating...' : 'Create'}</Button>
+          </ModalActions>
+        </form>
+      </Modal>
 
-      <Dialog open={!!editUser} onClose={() => setEditUser(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Edit Executive</DialogTitle>
-        <Box component="form" onSubmit={editForm.handleSubmit(onUpdate)}>
-          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {formError && <Alert severity="error">{formError}</Alert>}
-            <TextField
-              label="Name"
-              {...editForm.register('name')}
-              error={!!editForm.formState.errors.name}
-              helperText={editForm.formState.errors.name?.message}
-            />
-            <TextField
-              select
-              label="Role"
-              {...editForm.register('role')}
-              error={!!editForm.formState.errors.role}
-              helperText={editForm.formState.errors.role?.message}
-            >
-              {EXECUTIVE_ROLES.map((role) => (
-                <MenuItem key={role} value={role}>
-                  {ROLE_LABELS[role]}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              label="Status"
-              value={editForm.watch('isActive') ? 'true' : 'false'}
-              onChange={(e) => editForm.setValue('isActive', e.target.value === 'true')}
-            >
-              <MenuItem value="true">Active</MenuItem>
-              <MenuItem value="false">Inactive</MenuItem>
-            </TextField>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setEditUser(null)}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={updating}>
-              {updating ? 'Saving...' : 'Save'}
-            </Button>
-          </DialogActions>
-        </Box>
-      </Dialog>
-    </Box>
+      <Modal open={!!editUser} onClose={() => setEditUser(null)} title="Edit Executive">
+        <form onSubmit={editForm.handleSubmit(onUpdate)} className="flex flex-col gap-3">
+          {formError && <Alert>{formError}</Alert>}
+          <Input label="Name" {...editForm.register('name')} error={editForm.formState.errors.name?.message} />
+          <Select
+            label="Role"
+            options={EXECUTIVE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+            {...editForm.register('role')}
+            error={editForm.formState.errors.role?.message}
+          />
+          <Select
+            label="Status"
+            options={[
+              { value: 'true', label: 'Active' },
+              { value: 'false', label: 'Inactive' },
+            ]}
+            value={editForm.watch('isActive') ? 'true' : 'false'}
+            onChange={(e) => editForm.setValue('isActive', e.target.value === 'true')}
+          />
+          <ModalActions>
+            <Button type="button" variant="secondary" onClick={() => setEditUser(null)}>Cancel</Button>
+            <Button type="submit" disabled={updating}>{updating ? 'Saving...' : 'Save'}</Button>
+          </ModalActions>
+        </form>
+      </Modal>
+    </div>
   );
 }

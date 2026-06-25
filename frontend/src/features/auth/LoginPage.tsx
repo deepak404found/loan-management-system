@@ -1,16 +1,22 @@
-import { Alert, Box, Button, Link as MuiLink, TextField, Typography } from '@mui/material';
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router-dom';
 import { loginSchema, type LoginForm } from '@/schemas';
 import { useLoginMutation } from '@/services/api';
 import { useAppDispatch } from '@/hooks/redux';
 import { setCredentials } from '@/store/authSlice';
 import { getRoleHomePath } from '@/utils/roleRedirect';
 import { Role } from '@/shared/rbac';
+import { Alert } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 export function LoginPage() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const dispatch = useAppDispatch();
   const [login, { isLoading, error }] = useLoginMutation();
 
@@ -24,43 +30,39 @@ export function LoginPage() {
     try {
       const result = await login(data).unwrap();
       dispatch(setCredentials(result.data));
-      navigate(getRoleHomePath(result.data.user.role as Role));
+      router.push(getRoleHomePath(result.data.user.role as Role));
     } catch {
-      // error handled by RTK
+      // handled by RTK
     }
   };
 
   return (
-    <Box>
-      <Typography variant="h5" gutterBottom>
-        Login
-      </Typography>
+    <div>
+      <h1 className="mb-4 text-2xl font-semibold text-slate-900">Login</h1>
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert className="mb-4">
           {'data' in error && error.data
             ? (error.data as { message?: string }).message
             : 'Login failed'}
         </Alert>
       )}
-      <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <TextField label="Email" {...register('email')} error={!!errors.email} helperText={errors.email?.message} />
-        <TextField
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <Input label="Email" type="email" {...register('email')} error={errors.email?.message} />
+        <PasswordInput
           label="Password"
-          type="password"
           {...register('password')}
-          error={!!errors.password}
-          helperText={errors.password?.message}
+          error={errors.password?.message}
         />
-        <Button type="submit" variant="contained" disabled={isLoading}>
+        <Button type="submit" disabled={isLoading}>
           {isLoading ? 'Logging in...' : 'Login'}
         </Button>
-        <Typography variant="body2">
+        <p className="text-sm text-slate-600">
           Don&apos;t have an account?{' '}
-          <MuiLink component={Link} to="/register">
+          <Link href="/register" className="font-medium text-blue-600 hover:underline">
             Register
-          </MuiLink>
-        </Typography>
-      </Box>
-    </Box>
+          </Link>
+        </p>
+      </form>
+    </div>
   );
 }

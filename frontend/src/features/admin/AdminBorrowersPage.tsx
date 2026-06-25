@@ -1,5 +1,7 @@
-import { Box, Step, StepLabel, Stepper, Typography } from '@mui/material';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+'use client';
+
+import { Stepper } from '@/components/ui/Stepper';
+import { Table, type Column } from '@/components/ui/Table';
 import { useGetAdminDashboardQuery } from '@/services/api';
 import { formatCurrency, formatDate } from '@/utils/format';
 
@@ -20,40 +22,27 @@ export function AdminBorrowersPage() {
   ];
   const activeStep = funnelValues.reduce((last, v, i) => (v > 0 ? i : last), 0);
 
-  const columns: GridColDef[] = [
-    { field: 'name', headerName: 'Name', flex: 1 },
-    { field: 'email', headerName: 'Email', flex: 1 },
-    { field: 'salary', headerName: 'Salary', flex: 1, valueFormatter: (v) => (v ? formatCurrency(v as number) : '—') },
-    { field: 'employmentMode', headerName: 'Employment', flex: 1 },
-    { field: 'loanAmount', headerName: 'Loan Amount', flex: 1, valueFormatter: (v) => (v ? formatCurrency(v as number) : '—') },
-    { field: 'status', headerName: 'Status', flex: 1 },
-    { field: 'createdAt', headerName: 'Created', flex: 1, valueFormatter: (v) => formatDate(v as string) },
+  const columns: Column<Record<string, unknown>>[] = [
+    { key: 'name', header: 'Name' },
+    { key: 'email', header: 'Email' },
+    { key: 'salary', header: 'Salary', render: (r) => (r.salary ? formatCurrency(r.salary as number) : '—') },
+    { key: 'employmentMode', header: 'Employment' },
+    { key: 'loanAmount', header: 'Loan Amount', render: (r) => (r.loanAmount ? formatCurrency(r.loanAmount as number) : '—') },
+    { key: 'status', header: 'Status' },
+    { key: 'createdAt', header: 'Created', render: (r) => formatDate(r.createdAt as string) },
   ];
 
+  const stepsWithCounts = funnelSteps.map((label, i) => `${label} (${funnelValues[i]})`);
+
   return (
-    <Box>
-      <Typography variant="h4" gutterBottom>Admin Borrowers</Typography>
+    <div>
+      <h1 className="mb-6 text-2xl font-semibold text-slate-900">Admin Borrowers</h1>
 
-      <Typography variant="h6" gutterBottom>Journey Funnel</Typography>
-      <Stepper activeStep={activeStep >= 0 ? activeStep : 0} alternativeLabel sx={{ mb: 4 }}>
-        {funnelSteps.map((label, i) => (
-          <Step key={label}>
-            <StepLabel>{`${label} (${funnelValues[i]})`}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
+      <h2 className="mb-3 text-lg font-semibold text-slate-800">Journey Funnel</h2>
+      <Stepper steps={stepsWithCounts} activeStep={activeStep >= 0 ? activeStep : 0} />
 
-      <Typography variant="h6" gutterBottom>Borrowers</Typography>
-      <Box sx={{ height: 500 }}>
-        <DataGrid
-          rows={borrowers}
-          columns={columns}
-          getRowId={(r) => r.id as string}
-          loading={isLoading}
-          pageSizeOptions={[10, 25]}
-          initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
-        />
-      </Box>
-    </Box>
+      <h2 className="mb-3 text-lg font-semibold text-slate-800">Borrowers</h2>
+      <Table columns={columns} rows={borrowers} rowKey={(r) => r.id as string} loading={isLoading} />
+    </div>
   );
 }
