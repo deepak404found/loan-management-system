@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { Role } from '../shared/constants/enums.js';
-import { STAFF_EXECUTIVE_ROLES } from '../shared/rbac/permissions.js';
 
 const executiveRole = z.enum([
   Role.SALES,

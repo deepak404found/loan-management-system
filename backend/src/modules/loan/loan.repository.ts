@@ -1,4 +1,3 @@
-import { Types } from 'mongoose';
 import { LoanStatus } from '../../shared/constants/enums.js';
 import { Loan, ILoan } from './loan.model.js';
 

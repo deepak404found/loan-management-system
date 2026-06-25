@@ -3,11 +3,17 @@ node_modules/
 
 # Build
 dist/
+backend/dist/
+.next/
 dist-ssr/
 
 # Env
 .env
 .env.local
+
+# Uploads (keep directory via .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # Logs
 *.log
