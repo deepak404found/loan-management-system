@@ -137,6 +137,6 @@ cd backend && npm run seed
 | `DATABASE_URL` | MongoDB connection string | MongoDB Atlas connection string |
 | `JWT_SECRET` | JWT signing secret | Strong random secret |
 | `NODE_ENV` | development / production / test | `production` |
-| `CORS_ORIGIN` | Allowed frontend origin | `https://loan-management-system-git-main-deepak-yadus-projects.vercel.app/` |
+| `CORS_ORIGIN` | Allowed frontend origin | `https://loan-management-system-pearl.vercel.app/` |
 
 See `backend/.env.example`.

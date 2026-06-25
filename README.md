@@ -6,7 +6,7 @@ A full-stack personal loan management platform where borrowers apply for loans a
 
 | Service | URL |
 |---------|-----|
-| Frontend app | https://loan-management-system-git-main-deepak-yadus-projects.vercel.app/ |
+| Frontend app | https://loan-management-system-pearl.vercel.app/ |
 | Backend API | https://loan-management-system-7njr.onrender.com |
 | Swagger API docs | https://loan-management-system-7njr.onrender.com/api/docs |
 | Health check | https://loan-management-system-7njr.onrender.com/health |
@@ -124,7 +124,7 @@ Local app: `http://localhost:3000`
 | `DATABASE_URL` | MongoDB connection string | `mongodb://localhost:27017/lms` |
 | `JWT_SECRET` | JWT signing secret | `your-secret-key` |
 | `NODE_ENV` | Environment | `development` |
-| `CORS_ORIGIN` | Allowed frontend origin | `https://loan-management-system-git-main-deepak-yadus-projects.vercel.app/` |
+| `CORS_ORIGIN` | Allowed frontend origin | `https://loan-management-system-pearl.vercel.app/` |
 
 ### Frontend (`frontend/.env.local`)
 
@@ -208,7 +208,7 @@ Full API reference: [docs/PRD/BACKEND_PRD.md](docs/PRD/BACKEND_PRD.md)
   - `DATABASE_URL` — MongoDB Atlas connection string
   - `JWT_SECRET` — strong random secret
   - `NODE_ENV=production`
-  - `CORS_ORIGIN` — `https://loan-management-system-git-main-deepak-yadus-projects.vercel.app/`
+  - `CORS_ORIGIN` — `https://loan-management-system-pearl.vercel.app/`
 
 ### Frontend (Vercel)
 

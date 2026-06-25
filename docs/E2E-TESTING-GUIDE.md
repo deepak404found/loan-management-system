@@ -2,7 +2,7 @@
 
 Manual QA guide for the full loan lifecycle across Borrower, Operations, and Admin roles.
 
-**App URL:** https://loan-management-system-git-main-deepak-yadus-projects.vercel.app/  
+**App URL:** https://loan-management-system-pearl.vercel.app/  
 **API URL:** https://loan-management-system-7njr.onrender.com
 
 ---

@@ -14,7 +14,7 @@ pnpm dev
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) locally, or use the deployed app at [https://loan-management-system-git-main-deepak-yadus-projects.vercel.app/](https://loan-management-system-git-main-deepak-yadus-projects.vercel.app/).
+Open [http://localhost:3000](http://localhost:3000) locally, or use the deployed app at [https://loan-management-system-pearl.vercel.app/](https://loan-management-system-pearl.vercel.app/).
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
