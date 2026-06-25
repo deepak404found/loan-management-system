@@ -1,12 +1,15 @@
 import { Card } from '@/components/ui/Card';
+import { cn } from '@/lib/cn';
 
 interface StatCardProps {
   title: string;
   value: string | number;
   loading?: boolean;
+  onClick?: () => void;
+  active?: boolean;
 }
 
-export function StatCard({ title, value, loading }: StatCardProps) {
+export function StatCard({ title, value, loading, onClick, active }: StatCardProps) {
   if (loading) {
     return (
       <Card>
@@ -16,12 +19,29 @@ export function StatCard({ title, value, loading }: StatCardProps) {
     );
   }
 
-  return (
-    <Card>
+  const content = (
+    <>
       <p className="text-sm text-slate-500">{title}</p>
       <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
-    </Card>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn(
+          'w-full rounded-lg border bg-white p-4 text-left shadow-sm transition',
+          active ? 'border-blue-500 ring-2 ring-blue-200' : 'border-slate-200 hover:border-slate-300',
+        )}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <Card>{content}</Card>;
 }
 
 interface StatGridProps {

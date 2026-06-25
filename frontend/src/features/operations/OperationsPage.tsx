@@ -18,7 +18,7 @@ import {
   useGetPaymentsQuery,
   useRejectLoanMutation,
 } from '@/services/api';
-import { formatCurrency, formatDate } from '@/utils/format';
+import { formatCurrency, formatCurrencyExact, formatDate } from '@/utils/format';
 
 export function OperationsPage() {
   const { user } = useAuth();
@@ -39,6 +39,7 @@ export function OperationsPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [paymentDialog, setPaymentDialog] = useState<{ open: boolean; loanId: string }>({ open: false, loanId: '' });
   const [paymentForm, setPaymentForm] = useState({ utrNumber: '', amount: '', paymentDate: '' });
+  const [paymentError, setPaymentError] = useState('');
   const [viewPaymentsLoanId, setViewPaymentsLoanId] = useState<string | null>(null);
   const [salarySlipUrl, setSalarySlipUrl] = useState<string | null>(null);
 
@@ -64,15 +65,30 @@ export function OperationsPage() {
   };
 
   const handlePayment = async () => {
-    await createPayment({
-      loanId: paymentDialog.loanId,
-      utrNumber: paymentForm.utrNumber,
-      amount: Number(paymentForm.amount),
-      paymentDate: paymentForm.paymentDate,
+    setPaymentError('');
+    try {
+      await createPayment({
+        loanId: paymentDialog.loanId,
+        utrNumber: paymentForm.utrNumber,
+        amount: Number(paymentForm.amount),
+        paymentDate: paymentForm.paymentDate,
+      }).unwrap();
+      setPaymentDialog({ open: false, loanId: '' });
+      setPaymentForm({ utrNumber: '', amount: '', paymentDate: '' });
+      refetch();
+    } catch (e) {
+      setPaymentError((e as { data?: { message?: string } }).data?.message ?? 'Payment failed');
+    }
+  };
+
+  const openPaymentDialog = (loanId: string, outstandingAmount?: number) => {
+    setPaymentError('');
+    setPaymentForm({
+      utrNumber: '',
+      amount: outstandingAmount != null ? String(outstandingAmount) : '',
+      paymentDate: new Date().toISOString().split('T')[0],
     });
-    setPaymentDialog({ open: false, loanId: '' });
-    setPaymentForm({ utrNumber: '', amount: '', paymentDate: '' });
-    refetch();
+    setPaymentDialog({ open: true, loanId });
   };
 
   if (role === Role.SALES) {
@@ -228,15 +244,18 @@ export function OperationsPage() {
       { key: 'borrowerName', header: 'Borrower' },
       { key: 'loanAmount', header: 'Loan Amount', render: (r) => formatCurrency(r.loanAmount as number) },
       { key: 'totalRepayment', header: 'Total Repayment', render: (r) => formatCurrency(r.totalRepayment as number) },
-      { key: 'paidAmount', header: 'Paid', render: (r) => formatCurrency(r.paidAmount as number) },
-      { key: 'outstandingAmount', header: 'Outstanding', render: (r) => formatCurrency(r.outstandingAmount as number) },
+      { key: 'paidAmount', header: 'Paid', render: (r) => formatCurrencyExact(r.paidAmount as number) },
+      { key: 'outstandingAmount', header: 'Outstanding', render: (r) => formatCurrencyExact(r.outstandingAmount as number) },
       {
         key: 'actions',
         header: 'Actions',
         render: (r) => (
           <div className="flex flex-wrap gap-1">
             {canCollect && (
-              <Button size="sm" onClick={() => setPaymentDialog({ open: true, loanId: r.loanId as string })}>
+              <Button
+                size="sm"
+                onClick={() => openPaymentDialog(r.loanId as string, r.outstandingAmount as number)}
+              >
                 Add Payment
               </Button>
             )}
@@ -255,12 +274,13 @@ export function OperationsPage() {
           loading={isLoading}
           items={[
             { title: 'Active Loans', value: collection.cards?.activeLoans ?? 0 },
-            { title: 'Outstanding Amount', value: formatCurrency(collection.cards?.outstandingAmount ?? 0) },
+            { title: 'Outstanding Amount', value: formatCurrencyExact(collection.cards?.outstandingAmount ?? 0) },
           ]}
         />
         <Table columns={columns} rows={loans} rowKey={(r) => r.loanId as string} loading={isLoading} />
 
         <Modal open={paymentDialog.open} onClose={() => setPaymentDialog({ open: false, loanId: '' })} title="Add Payment">
+          {paymentError && <Alert className="mb-3">{paymentError}</Alert>}
           <div className="flex flex-col gap-3">
             <Input
               label="UTR Number"
@@ -293,7 +313,7 @@ export function OperationsPage() {
             <ul className="space-y-2 text-sm">
               {(paymentsData?.data ?? []).map((p) => (
                 <li key={p._id}>
-                  {p.utrNumber} - {formatCurrency(p.amount)} - {formatDate(p.paymentDate)}
+                  {p.utrNumber} - {formatCurrencyExact(p.amount)} - {formatDate(p.paymentDate)}
                 </li>
               ))}
             </ul>

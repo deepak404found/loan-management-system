@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { connectDatabase } from './config/database.js';
+import { syncDatabaseIndexes } from './config/syncIndexes.js';
 import { env } from './config/env.js';
 import { createApp } from './app.js';
 
@@ -11,6 +12,7 @@ async function bootstrap() {
   }
 
   await connectDatabase();
+  await syncDatabaseIndexes();
   const app = createApp();
 
   app.listen(env.PORT, () => {

@@ -7,6 +7,7 @@ import { Permission } from '@/shared/rbac';
 
 const navItems = [
   { label: 'Dashboard', path: '/borrower' },
+  { label: 'Profile', path: '/borrower/profile' },
   { label: 'Apply Loan', path: '/borrower/apply' },
 ];
 

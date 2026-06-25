@@ -80,6 +80,10 @@ docs/PRD/             Product requirements
 | `npm run seed` | backend | Idempotent user seeding |
 | `npm run test` | backend | Unit tests (BRE, RBAC, interest) |
 
+## Manual E2E Testing
+
+See [docs/E2E-TESTING-GUIDE.md](docs/E2E-TESTING-GUIDE.md) for full scenario-based QA (registration → collection → admin analytics → RBAC).
+
 ## RBAC
 
 Permissions are defined in code (`shared/rbac/`), not in the database. Routes use `requirePermission()` middleware. The frontend mirrors the same config for route guards and conditional UI.

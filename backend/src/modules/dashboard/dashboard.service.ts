@@ -30,9 +30,19 @@ export class DashboardService {
     const borrowerList = await Promise.all(
       borrowers.map(async (borrower) => {
         const profile = await BorrowerProfile.findOne({ userId: borrower._id }).lean();
-        const latestLoan = await Loan.findOne({ borrowerId: borrower._id })
-          .sort({ createdAt: -1 })
-          .lean();
+        const loans = await Loan.find({ borrowerId: borrower._id }).sort({ createdAt: -1 }).lean();
+        const latestLoan = loans[0];
+        const loanStatuses = loans.map((loan) => loan.status);
+        const hasApplied = loanStatuses.some((s) =>
+          [LoanStatus.APPLIED, LoanStatus.SANCTIONED, LoanStatus.DISBURSED, LoanStatus.CLOSED, LoanStatus.REJECTED].includes(s),
+        );
+        const hasSanctioned = loanStatuses.some((s) =>
+          [LoanStatus.SANCTIONED, LoanStatus.DISBURSED, LoanStatus.CLOSED].includes(s),
+        );
+        const hasDisbursed = loanStatuses.some((s) =>
+          [LoanStatus.DISBURSED, LoanStatus.CLOSED].includes(s),
+        );
+        const hasClosed = loanStatuses.includes(LoanStatus.CLOSED);
 
         return {
           id: String(borrower._id),
@@ -42,6 +52,10 @@ export class DashboardService {
           employmentMode: profile?.employmentMode ?? null,
           loanAmount: latestLoan?.amount ?? null,
           status: latestLoan?.status ?? null,
+          hasAppliedLoan: hasApplied,
+          hasSanctionedLoan: hasSanctioned,
+          hasDisbursedLoan: hasDisbursed,
+          hasClosedLoan: hasClosed,
           createdAt: borrower.createdAt,
         };
       }),
@@ -103,26 +117,19 @@ export class DashboardService {
       case Role.COLLECTION:
         return this.getCollectionDashboard();
       case Role.ADMIN: {
-        const statusCounts = await loanRepository.countByStatus();
         const sales = await this.getSalesDashboard();
         const sanction = await this.getSanctionDashboard();
         const disbursement = await this.getDisbursementDashboard();
-        const collection = await this.getCollectionDashboard(true);
+        const collection = await this.getCollectionDashboard(false);
 
-        const pipelineCounts = {
-          sales: sales.cards.totalLeads,
-          sanction:
-            (statusCounts[LoanStatus.APPLIED] ?? 0) +
-            (statusCounts[LoanStatus.SANCTIONED] ?? 0) +
-            (statusCounts[LoanStatus.DISBURSED] ?? 0) +
-            (statusCounts[LoanStatus.CLOSED] ?? 0),
-          disbursement:
-            (statusCounts[LoanStatus.DISBURSED] ?? 0) + (statusCounts[LoanStatus.CLOSED] ?? 0),
-          collection:
-            (statusCounts[LoanStatus.DISBURSED] ?? 0) + (statusCounts[LoanStatus.CLOSED] ?? 0),
+        const queueCounts = {
+          sales: sales.borrowers.length,
+          sanction: sanction.applications.length,
+          disbursement: disbursement.loans.length,
+          collection: collection.loans.length,
         };
 
-        return { sales, sanction, disbursement, collection, pipelineCounts };
+        return { sales, sanction, disbursement, collection, queueCounts };
       }
       default:
         return {};

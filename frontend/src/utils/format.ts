@@ -8,6 +8,16 @@ export function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+/** Exact rupee amounts (paise) for payments and outstanding balances */
+export function formatCurrencyExact(amount: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 export function formatDate(date: string | Date): string {
   return dayjs(date).format('DD MMM YYYY');
 }

@@ -10,6 +10,10 @@ export class PaymentRepository {
     return Payment.find({ loanId }).sort({ paymentDate: -1 });
   }
 
+  async findByUtrNumber(utrNumber: string): Promise<IPayment | null> {
+    return Payment.findOne({ utrNumber });
+  }
+
   async getTotalPaidForLoan(loanId: string): Promise<number> {
     const [result] = await Payment.aggregate([
       { $match: { loanId: new Types.ObjectId(loanId) } },

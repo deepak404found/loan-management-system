@@ -9,6 +9,7 @@ export interface FunnelStage {
   bgColor: string;
   activeBgColor: string;
   textColor: string;
+  subtitle?: string;
 }
 
 interface FunnelStagesProps {
@@ -62,6 +63,9 @@ export function FunnelStages({ stages, activeIndex, onChange }: FunnelStagesProp
               </svg>
               <span className="text-[0.65rem] font-bold uppercase tracking-wide">{stage.label}</span>
             </div>
+            {stage.subtitle ? (
+              <p className="mb-0.5 text-[0.6rem] font-medium uppercase tracking-wide opacity-75">{stage.subtitle}</p>
+            ) : null}
             <p className="text-xl font-bold sm:text-2xl">{stage.count}</p>
           </button>
         );
@@ -75,4 +79,12 @@ export const OPERATIONS_FUNNEL_STAGES: Omit<FunnelStage, 'count'>[] = [
   { id: 'sanction', label: 'Sanction', bgColor: '#eceff1', activeBgColor: '#cfd8dc', textColor: '#37474f' },
   { id: 'disbursement', label: 'Disbursement', bgColor: '#fff3e0', activeBgColor: '#ffe0b2', textColor: '#e65100' },
   { id: 'collection', label: 'Collection', bgColor: '#e8f5e9', activeBgColor: '#c8e6c9', textColor: '#2e7d32' },
+];
+
+export const BORROWER_FUNNEL_STAGES: Omit<FunnelStage, 'count'>[] = [
+  { id: 'registered', label: 'Registered', bgColor: '#ede7f6', activeBgColor: '#d1c4e9', textColor: '#4527a0' },
+  { id: 'applied', label: 'Applied', bgColor: '#e3f2fd', activeBgColor: '#bbdefb', textColor: '#1565c0' },
+  { id: 'sanctioned', label: 'Sanctioned', bgColor: '#e0f2f1', activeBgColor: '#b2dfdb', textColor: '#00695c' },
+  { id: 'disbursed', label: 'Disbursed', bgColor: '#fff3e0', activeBgColor: '#ffe0b2', textColor: '#e65100' },
+  { id: 'closed', label: 'Closed', bgColor: '#e8f5e9', activeBgColor: '#c8e6c9', textColor: '#2e7d32' },
 ];

@@ -29,7 +29,12 @@ export class PaymentService {
     const outstanding = loan.totalRepayment - totalPaid;
 
     if (amount > outstanding) {
-      throw new ValidationError(`Payment amount exceeds outstanding balance of ₹${outstanding}`);
+      throw new ValidationError(`Payment amount exceeds outstanding balance of ₹${outstanding.toFixed(2)}`);
+    }
+
+    const existingUtr = await paymentRepository.findByUtrNumber(utrNumber);
+    if (existingUtr) {
+      throw new ConflictError('UTR number already exists');
     }
 
     try {
