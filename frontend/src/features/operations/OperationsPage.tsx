@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth, usePermission } from '@/hooks/usePermission';
 import { Permission, Role } from '@/shared/rbac';
 import { StatGrid } from '@/components/StatCard';
@@ -41,11 +41,58 @@ export function OperationsPage() {
   const [paymentForm, setPaymentForm] = useState({ utrNumber: '', amount: '', paymentDate: '' });
   const [paymentError, setPaymentError] = useState('');
   const [viewPaymentsLoanId, setViewPaymentsLoanId] = useState<string | null>(null);
-  const [salarySlipUrl, setSalarySlipUrl] = useState<string | null>(null);
+  const [salarySlip, setSalarySlip] = useState<{
+    sourceUrl: string;
+    viewUrl: string;
+    isPdf: boolean;
+    error?: string;
+  } | null>(null);
 
   const { data: paymentsData } = useGetPaymentsQuery(viewPaymentsLoanId ?? '', {
     skip: !viewPaymentsLoanId,
   });
+
+  useEffect(() => {
+    return () => {
+      if (salarySlip?.viewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(salarySlip.viewUrl);
+      }
+    };
+  }, [salarySlip]);
+
+  const closeSalarySlip = () => {
+    if (salarySlip?.viewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(salarySlip.viewUrl);
+    }
+    setSalarySlip(null);
+  };
+
+  const openSalarySlip = async (path: string) => {
+    const sourceUrl = `${apiBaseUrl}${path}`;
+    const isPdf = path.toLowerCase().endsWith('.pdf');
+
+    if (!isPdf) {
+      setSalarySlip({ sourceUrl, viewUrl: sourceUrl, isPdf });
+      return;
+    }
+
+    try {
+      const response = await fetch(sourceUrl);
+      if (!response.ok) {
+        throw new Error('Salary slip could not be loaded');
+      }
+      const blob = await response.blob();
+      const viewUrl = URL.createObjectURL(blob);
+      setSalarySlip({ sourceUrl, viewUrl, isPdf });
+    } catch {
+      setSalarySlip({
+        sourceUrl,
+        viewUrl: sourceUrl,
+        isPdf,
+        error: 'Salary slip could not be loaded in preview.',
+      });
+    }
+  };
 
   const handleApprove = async (loanId: string) => {
     await approveLoan(loanId);
@@ -137,7 +184,7 @@ export function OperationsPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => setSalarySlipUrl(`${apiBaseUrl}${r.salarySlipUrl}`)}
+                onClick={() => openSalarySlip(r.salarySlipUrl as string)}
               >
                 View Slip
               </Button>
@@ -182,13 +229,21 @@ export function OperationsPage() {
           </ModalActions>
         </Modal>
 
-        <Modal open={!!salarySlipUrl} onClose={() => setSalarySlipUrl(null)} title="Salary Slip" className="max-w-3xl">
-          {salarySlipUrl?.endsWith('.pdf') ? (
-            <iframe src={salarySlipUrl} title="Salary Slip" className="h-[500px] w-full" />
-          ) : salarySlipUrl ? (
+        <Modal open={!!salarySlip} onClose={closeSalarySlip} title="Salary Slip" className="max-w-3xl">
+          {salarySlip?.error && <Alert className="mb-3">{salarySlip.error}</Alert>}
+          {salarySlip?.isPdf && salarySlip.viewUrl.startsWith('blob:') ? (
+            <iframe src={salarySlip.viewUrl} title="Salary Slip" className="h-[500px] w-full" />
+          ) : salarySlip && !salarySlip.isPdf ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={salarySlipUrl} alt="Salary Slip" className="max-w-full" />
+            <img src={salarySlip.viewUrl} alt="Salary Slip" className="max-w-full" />
           ) : null}
+          {salarySlip && (
+            <ModalActions>
+              <a href={salarySlip.sourceUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-blue-600 hover:underline">
+                Open in new tab
+              </a>
+            </ModalActions>
+          )}
         </Modal>
       </div>
     );

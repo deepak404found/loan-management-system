@@ -33,6 +33,8 @@ export class DashboardService {
         const loans = await Loan.find({ borrowerId: borrower._id }).sort({ createdAt: -1 }).lean();
         const latestLoan = loans[0];
         const loanStatuses = loans.map((loan) => loan.status);
+        const findStageLoans = (statuses: LoanStatus[]) =>
+          loans.filter((loan) => statuses.includes(loan.status));
         const hasApplied = loanStatuses.some((s) =>
           [LoanStatus.APPLIED, LoanStatus.SANCTIONED, LoanStatus.DISBURSED, LoanStatus.CLOSED, LoanStatus.REJECTED].includes(s),
         );
@@ -56,6 +58,22 @@ export class DashboardService {
           hasSanctionedLoan: hasSanctioned,
           hasDisbursedLoan: hasDisbursed,
           hasClosedLoan: hasClosed,
+          stageLoans: {
+            applied: findStageLoans([
+              LoanStatus.APPLIED,
+              LoanStatus.SANCTIONED,
+              LoanStatus.DISBURSED,
+              LoanStatus.CLOSED,
+              LoanStatus.REJECTED,
+            ]),
+            sanctioned: findStageLoans([
+              LoanStatus.SANCTIONED,
+              LoanStatus.DISBURSED,
+              LoanStatus.CLOSED,
+            ]),
+            disbursed: findStageLoans([LoanStatus.DISBURSED, LoanStatus.CLOSED]),
+            closed: findStageLoans([LoanStatus.CLOSED]),
+          },
           createdAt: borrower.createdAt,
         };
       }),
@@ -63,19 +81,22 @@ export class DashboardService {
 
     const funnel = {
       registered: totalBorrowers,
-      applied:
-        (statusCounts[LoanStatus.APPLIED] ?? 0) +
-        (statusCounts[LoanStatus.SANCTIONED] ?? 0) +
-        (statusCounts[LoanStatus.DISBURSED] ?? 0) +
-        (statusCounts[LoanStatus.CLOSED] ?? 0) +
-        (statusCounts[LoanStatus.REJECTED] ?? 0),
-      sanctioned:
-        (statusCounts[LoanStatus.SANCTIONED] ?? 0) +
-        (statusCounts[LoanStatus.DISBURSED] ?? 0) +
-        (statusCounts[LoanStatus.CLOSED] ?? 0),
-      disbursed:
-        (statusCounts[LoanStatus.DISBURSED] ?? 0) + (statusCounts[LoanStatus.CLOSED] ?? 0),
-      closed: statusCounts[LoanStatus.CLOSED] ?? 0,
+      applied: borrowerList.reduce(
+        (total, borrower) => total + borrower.stageLoans.applied.length,
+        0,
+      ),
+      sanctioned: borrowerList.reduce(
+        (total, borrower) => total + borrower.stageLoans.sanctioned.length,
+        0,
+      ),
+      disbursed: borrowerList.reduce(
+        (total, borrower) => total + borrower.stageLoans.disbursed.length,
+        0,
+      ),
+      closed: borrowerList.reduce(
+        (total, borrower) => total + borrower.stageLoans.closed.length,
+        0,
+      ),
     };
 
     return {

@@ -10,6 +10,7 @@ A full-stack personal loan management platform where borrowers apply for loans a
 | Backend API | https://loan-management-system-7njr.onrender.com |
 | Swagger API docs | https://loan-management-system-7njr.onrender.com/api/docs |
 | Health check | https://loan-management-system-7njr.onrender.com/health |
+| Demo Video | https://drive.google.com/file/d/1LRKfW66qIbmOFD4OVfMxo0C1WVSMwnaw/view?usp=sharing |
 
 > **Demo notice:** This is a personal sample project with a publicly available live demo. Demo credentials and seed data are intentionally provided so visitors can explore the borrower, operations, and admin flows. Do not upload real personal, financial, PAN, or salary-slip data. This deployment is not intended for real production use.
 

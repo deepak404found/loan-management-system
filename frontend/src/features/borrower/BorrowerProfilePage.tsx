@@ -195,7 +195,24 @@ export function BorrowerProfilePage() {
       {activeStep === 1 && (
         <div className="max-w-lg">
           <p className="mb-2 text-sm text-slate-600">Upload salary slip (PDF, JPG, PNG - max 5MB)</p>
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              id="salary-slip-upload"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              className="sr-only"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+            <label
+              htmlFor="salary-slip-upload"
+              className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-200"
+            >
+              Choose File
+            </label>
+            <span className="text-sm text-slate-600">
+              {file ? file.name : 'No file selected'}
+            </span>
+          </div>
           {profile?.salarySlipUrl && (
             <p className="mt-2 text-sm text-green-700">Salary slip on file. Upload a new file to replace it.</p>
           )}
