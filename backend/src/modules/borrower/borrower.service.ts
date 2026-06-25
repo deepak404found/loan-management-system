@@ -1,5 +1,5 @@
 import { EmploymentMode } from '../../shared/constants/enums.js';
-import { NotFoundError, ValidationError } from '../../shared/errors/index.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/index.js';
 import { runBre } from '../../shared/utils/breEngine.js';
 import { borrowerRepository } from './borrower.repository.js';
 
@@ -14,28 +14,41 @@ export class BorrowerService {
       employmentMode: EmploymentMode;
     },
   ) {
+    const pan = data.pan.toUpperCase();
+    const existingByPan = await borrowerRepository.findByPan(pan);
+    if (existingByPan && String(existingByPan.userId) !== userId) {
+      throw new ConflictError('PAN already registered');
+    }
+
     const breResult = runBre({
       dob: data.dob,
       monthlySalary: data.monthlySalary,
-      pan: data.pan.toUpperCase(),
+      pan,
       employmentMode: data.employmentMode,
     });
 
-    const profile = await borrowerRepository.upsertByUserId(userId, {
-      userId: userId as unknown as import('mongoose').Types.ObjectId,
-      fullName: data.fullName,
-      pan: data.pan.toUpperCase(),
-      dob: data.dob,
-      monthlySalary: data.monthlySalary,
-      employmentMode: data.employmentMode,
-      isEligible: breResult.eligible,
-      breReason: breResult.reason,
-    });
+    try {
+      const profile = await borrowerRepository.upsertByUserId(userId, {
+        userId: userId as unknown as import('mongoose').Types.ObjectId,
+        fullName: data.fullName,
+        pan,
+        dob: data.dob,
+        monthlySalary: data.monthlySalary,
+        employmentMode: data.employmentMode,
+        isEligible: breResult.eligible,
+        breReason: breResult.reason,
+      });
 
-    return {
-      profile,
-      bre: breResult,
-    };
+      return {
+        profile,
+        bre: breResult,
+      };
+    } catch (error: unknown) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictError('PAN already registered');
+      }
+      throw error;
+    }
   }
 
   async getProfile(userId: string) {

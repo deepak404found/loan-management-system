@@ -5,6 +5,10 @@ export class BorrowerRepository {
     return BorrowerProfile.findOne({ userId });
   }
 
+  async findByPan(pan: string): Promise<IBorrowerProfile | null> {
+    return BorrowerProfile.findOne({ pan });
+  }
+
   async upsertByUserId(
     userId: string,
     data: Partial<IBorrowerProfile>,
